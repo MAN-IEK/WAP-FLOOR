@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>THE WAPFLOOR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --blue-bg: #0050b8;
+      --blue-tile: #0b56c4;
+      --blue-tile-hover: #1565d8;
+      --text: #f9fafb;
+      --muted: #d1d5db;
+      --danger: #ef4444;
+      --accent: #facc15;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Arial", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e293b, #020617);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      background: #020617;
+      border-radius: 28px;
+      box-shadow: 0 18px 40px rgba(15,23,42,0.85);
+      padding: 24px 20px 20px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header { text-align: center; margin-bottom: 18px; }
+
+    .title {
+      font-size: clamp(2.3rem, 4vw, 3.2rem);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: #fbbf24;
+      text-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+      margin-bottom: 6px;
+      word-spacing: 0.25em;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    /* PODŁOGA – MENU GŁÓWNE */
+    .floor-wrapper {
+      background: var(--blue-bg);
+      border-radius: 24px;
+      padding: 8px;
+      border: 4px solid #ffffff;
+      box-shadow: 0 12px 30px rgba(15,23,42,0.8);
+      font-family: "Arial", sans-serif;
+    }
+
+    .floor-grid {
+      display: grid;
+      gap: 4px;
+      grid-template-columns: 1.2fr 1.6fr 1.2fr;
+      grid-template-rows: 1.05fr 1.25fr 1.25fr 1.05fr;
+      grid-template-areas:
+        "zwierzeta bajki logo"
+        "kolory zima sporty"
+        "emocje zima zgadnij"
+        "podroze muzyka cialo";
+      min-height: min(70vh, 640px);
+    }
+
+    .floor-tile {
+      border-radius: 6px;
+      border: 2px solid #ffffff;
+      background: var(--blue-tile);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      text-align: center;
+      color: #ffffff;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-size: clamp(0.8rem, 1.15vw, 1.05rem);
+      line-height: 1.2;
+      min-height: 64px;
+    }
+
+    .floor-tile.category {
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    }
+
+    .floor-tile.category:hover {
+      background: var(--blue-tile-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(15,23,42,0.8);
+    }
+
+    .tile-zwierzeta { grid-area: zwierzeta; }
+    .tile-bajki {
+      grid-area: bajki;
+      font-size: clamp(1.35rem, 2.1vw, 1.7rem);
+      letter-spacing: 0.14em;
+    }
+    .tile-logo {
+      grid-area: logo;
+      font-size: clamp(0.7rem, 1vw, 0.85rem);
+      line-height: 1.4;
+      font-weight: 700;
+    }
+    .tile-kolory { grid-area: kolory; }
+    .tile-zima {
+      grid-area: zima;
+      font-size: clamp(2.1rem, 3vw, 2.7rem);
+      letter-spacing: 0.16em;
+    }
+    .tile-sporty { grid-area: sporty; }
+    .tile-emocje { grid-area: emocje; }
+    .tile-zgadnij { grid-area: zgadnij; }
+    .tile-podroze { grid-area: podroze; }
+    .tile-muzyka {
+      grid-area: muzyka;
+      font-size: clamp(1.35rem, 2vw, 1.7rem);
+    }
+    .tile-cialo { grid-area: cialo; }
+
+    .tile-line-break {
+      display: block;
+      font-size: 0.75em;
+      letter-spacing: 0.16em;
+    }
+
+    /* EKRAN GRY */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.82rem;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15,23,42,0.8);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge span { font-weight: 800; color: #e5e7eb; }
+
+    .progress { font-size: 0.82rem; color: var(--muted); }
+
+    .scoreboard {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      font-family: "Arial", sans-serif;
+    }
+
+    .player-card {
+      flex: 1;
+      border-radius: 20px;
+      padding: 10px 12px 12px;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.9), rgba(15,23,42,0.98));
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      display: grid;
+      grid-template-columns: auto auto;
+      grid-template-rows: auto auto;
+      column-gap: 6px;
+      row-gap: 2px;
+      align-items: center;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      min-width: 0;
+    }
+
+    .player-card.player-1 { box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.3); }
+    .player-card.player-2 { box-shadow: 0 0 0 1px rgba(147, 51, 234, 0.3); }
+
+    .player-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.8);
+    }
+
+    .player-name {
+      font-size: 0.8rem;
+      color: var(--muted);
+      grid-column: 1 / 3;
+      font-weight: 700;
+    }
+
+    .player-score {
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+    }
+
+    .player-score-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .player-time-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .player-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 1rem;
+      font-weight: 800;
+      text-align: right;
+      letter-spacing: 0.18em;
+    }
+
+    .player-time.danger { color: var(--danger); }
+
+    .btn-switch {
+      align-self: stretch;
+      padding-inline: 14px;
+      white-space: nowrap;
+    }
+
+    .big-card {
+      border-radius: 26px;
+      background: radial-gradient(circle at top, rgba(15,23,42, 0.05), rgba(15,23,42, 0.97));
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      box-shadow: 0 18px 40px rgba(15,23,42,0.9);
+      padding: 24px 18px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      font-family: "Arial", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      min-height: 220px;
+    }
+
+    .big-card::after {
+      content: "Kliknij obrazek, aby przejść dalej →";
+      position: absolute;
+      bottom: 10px;
+      right: 14px;
+      font-size: 0.68rem;
+      color: rgba(148, 163, 184, 0.7);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .big-emoji {
+      font-size: clamp(4rem, 11vw, 5.4rem);
+      margin-top: 4px;
+      filter: drop-shadow(0 16px 30px rgba(15, 23, 42, 0.85));
+    }
+
+    .big-label { display: none; } /* podpis ukryty – dzieci zgadują z obrazka */
+
+    .category-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-family: "Arial", sans-serif;
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15,23,42,0.95);
+      color: var(--text);
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background 0.15s, color 0.15s;
+      font-family: "Arial", sans-serif;
+      white-space: nowrap;
+    }
+
+    .btn span { font-size: 1.05rem; }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 25px rgba(15,23,42,0.9);
+    }
+
+    .btn-pass {
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+      background: radial-gradient(circle at top left, rgba(248, 113, 113, 0.08), rgba(15,23,42,0.98));
+    }
+
+    .btn-ok {
+      border-color: rgba(22, 163, 74, 0.8);
+      color: #bbf7d0;
+      background: radial-gradient(circle at top left, rgba(22, 163, 74, 0.12), rgba(15,23,42,0.98));
+    }
+
+    .btn-next {
+      border-color: rgba(59, 130, 246, 0.7);
+      color: #bfdbfe;
+      background: radial-gradient(circle at top left, rgba(59, 130, 246, 0.1), rgba(15,23,42,0.98));
+    }
+
+    .btn-back {
+      border-color: rgba(148, 163, 184, 0.7);
+      color: var(--muted);
+      background: rgba(15,23,42,0.7);
+    }
+
+    .footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: "Arial", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* --------- TABLETY (max 900px) – 2 kolumny --------- */
+    @media (max-width: 900px) {
+      body {
+        padding: 16px;
+      }
+
+      .app {
+        padding: 18px 14px 14px;
+        border-radius: 22px;
+      }
+
+      .title {
+        font-size: clamp(2rem, 6vw, 2.6rem);
+        letter-spacing: 0.22em;
+      }
+
+      .subtitle {
+        letter-spacing: 0.14em;
+        font-size: 0.8rem;
+      }
+
+      .floor-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto;
+        grid-template-areas: none;
+        min-height: auto;
+      }
+
+      /* wyłączamy ręczne pozycjonowanie */
+      .floor-grid .floor-tile {
+        grid-area: auto !important;
+        font-size: 0.9rem;
+        padding: 8px;
+        min-height: 70px;
+      }
+
+      .scoreboard {
+        flex-direction: column;
+      }
+
+      .btn-group {
+        flex: 1;
+      }
+
+      .btn {
+        font-size: 0.8rem;
+        letter-spacing: 0.12em;
+      }
+
+      .badge {
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+      }
+    }
+
+    /* --------- TELEFONY (max 640px) – 1 kolumna --------- */
+    @media (max-width: 640px) {
+      body {
+        padding: 0;
+        align-items: stretch;
+        justify-content: flex-start;
+      }
+
+      .app {
+        max-width: 100%;
+        border-radius: 0;
+        min-height: 100vh;
+        padding: 16px 10px 12px;
+      }
+
+      header {
+        margin-bottom: 12px;
+      }
+
+      .title {
+        font-size: clamp(1.7rem, 7vw, 2.1rem);
+        letter-spacing: 0.16em;
+      }
+
+      .subtitle {
+        font-size: 0.7rem;
+        letter-spacing: 0.1em;
+      }
+
+      .hint {
+        font-size: 0.7rem;
+        padding-inline: 4px;
+      }
+
+      .floor-wrapper {
+        padding: 6px;
+        border-width: 3px;
+      }
+
+      .floor-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        grid-template-areas: none;
+        gap: 6px;
+        min-height: auto;
+      }
+
+      .floor-grid .floor-tile {
+        grid-area: auto !important;
+        font-size: 0.9rem;
+        letter-spacing: 0.08em;
+        padding: 10px;
+        min-height: 60px;
+      }
+
+      .tile-line-break {
+        font-size: 0.8em;
+      }
+
+      .top-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+
+      .badge {
+        justify-content: center;
+        width: 100%;
+        white-space: normal;
+        text-align: center;
+        padding-block: 6px;
+      }
+
+      .scoreboard {
+        flex-direction: column;
+      }
+
+      .btn-group {
+        flex: 1 1 100%;
+        justify-content: space-between;
+      }
+
+      .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        font-size: 0.75rem;
+        padding-inline: 8px;
+        letter-spacing: 0.1em;
+      }
+
+      .btn-switch {
+        flex: 1 1 100%;
+        justify-content: center;
+        margin-top: 4px;
+      }
+
+      .big-card {
+        padding: 18px 12px 14px;
+        min-height: 180px;
+      }
+
+      .big-card::after {
+        display: none;
+      }
+
+      .footer {
+        font-size: 0.68rem;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">THE&nbsp;WAPFLOOR</div>
+    <div class="subtitle">DO THE FLOOR • TELETURNIEJ OBRAZKOWY</div>
+  </header>
+
+  <!-- MENU GŁÓWNE – PODŁOGA -->
+  <section id="start-screen" class="screen active">
+    <div class="hint">
+      Kliknij kafelek na podłodze, aby wybrać kategorię. Dwóch graczy, każdy ma 1 minutę swojego czasu.
+    </div>
+    <div class="floor-wrapper">
+      <div class="floor-grid">
+        <button class="floor-tile category tile-zwierzeta" data-category="ZWIERZĘTA">
+          ZWIERZĘTA
+        </button>
+
+        <button class="floor-tile category tile-bajki" data-category="BAJKI">
+          BAJKI
+        </button>
+
+        <div class="floor-tile tile-logo">
+          DZIECIĘCE<br>BIURO PODRÓŻY
+        </div>
+
+        <button class="floor-tile category tile-kolory" data-category="KOLORY I KSZTAŁTY">
+          KOLORY<span class="tile-line-break">I KSZTAŁTY</span>
+        </button>
+
+        <button class="floor-tile category tile-zima" data-category="ZIMA">
+          ZIMA
+        </button>
+
+        <button class="floor-tile category tile-sporty" data-category="SPORTY">
+          SPORTY
+        </button>
+
+        <button class="floor-tile category tile-emocje" data-category="EMOCJE I ZACHOWANIE">
+          EMOCJE<span class="tile-line-break">I ZACHOWANIE</span>
+        </button>
+
+        <button class="floor-tile category tile-zgadnij" data-category="ZGADNIJ CO TO?">
+          ZGADNIJ<span class="tile-line-break">CO, TO?</span>
+        </button>
+
+        <button class="floor-tile category tile-podroze" data-category="PODRÓŻE I ŚWIAT">
+          PODRÓŻE<span class="tile-line-break">I ŚWIAT</span>
+        </button>
+
+        <button class="floor-tile category tile-muzyka" data-category="MUZYKA">
+          MUZYKA
+        </button>
+
+        <button class="floor-tile category tile-cialo" data-category="MOJE CIAŁO I ZDROWIE">
+          MOJE<span class="tile-line-break">CIAŁO</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EKRAN GRY -->
+  <section id="challenge-screen" class="screen">
+    <div class="top-bar">
+      <div class="badge">
+        KATEGORIA: <span id="current-category-label"></span>
+      </div>
+      <div class="badge">
+        GRACZ: <span id="active-player-label">Gracz 1</span>
+      </div>
+      <div class="progress" id="progress-info"></div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="player-card player-1 active" id="player-1-card">
+        <div class="player-name">GRACZ 1</div>
+        <div class="player-score" id="p1-score">0</div>
+        <div class="player-score-label">PUNKTY</div>
+        <div class="player-time-label">CZAS</div>
+        <div class="player-time" id="p1-time">01:00</div>
+      </div>
+      <div class="player-card player-2" id="player-2-card">
+        <div class="player-name">GRACZ 2</div>
+        <div class="player-score" id="p2-score">0</div>
+        <div class="player-score-label">PUNKTY</div>
+        <div class="player-time-label">CZAS</div>
+        <div class="player-time" id="p2-time">01:00</div>
+      </div>
+      <button class="btn btn-next btn-switch" id="btn-switch">
+        <span>🔁</span> ZMIEŃ GRACZA
+      </button>
+    </div>
+
+    <div class="big-card" id="image-card">
+      <div class="category-label" id="small-category-label"></div>
+      <div class="big-emoji" id="item-emoji">❄️</div>
+      <div class="big-label" id="item-label">ŚNIEG</div>
+    </div>
+
+    <div class="controls-row">
+      <div class="btn-group">
+        <button class="btn btn-pass" id="btn-pass">
+          <span>⏭</span> PAS (-3s + nowy)
+        </button>
+        <button class="btn btn-ok" id="btn-ok">
+          <span>✅</span> DOBRZE (+1 pkt, zmiana gracza)
+        </button>
+        <button class="btn btn-next" id="btn-next">
+          <span>➡️</span> NASTĘPNY OBRAZEK
+        </button>
+      </div>
+      <button class="btn btn-back" id="btn-back">
+        <span>🏠</span> DO MENU
+      </button>
+    </div>
+
+    <div class="footer">
+      <div>Prowadzący pokazuje obrazek na podłodze, uczestnicy zgadują hasło (bez podpisu).</div>
+      <div>Każdy gracz ma 1 minutę swojego czasu. Wygrywa ten, kto zdobędzie więcej punktów.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+  /* ========= DANE OBRAZKÓW – po 20 w kategorii ========= */
+  const DATA = {
+    "ZIMA": [
+      { label: "ŚNIEG", emoji: "❄️" },
+      { label: "BAŁWAN", emoji: "⛄" },
+      { label: "SANKI", emoji: "🛷" },
+      { label: "NARTY", emoji: "🎿" },
+      { label: "MRÓZ", emoji: "🧊" },
+      { label: "LÓD", emoji: "🧊" },
+      { label: "CZAPKA", emoji: "🧢" },
+      { label: "RĘKAWICZKI", emoji: "🧤" },
+      { label: "SZALIK", emoji: "🧣" },
+      { label: "KURTKA", emoji: "🧥" },
+      { label: "ZIMA", emoji: "🌨️" },
+      { label: "ZJAZD", emoji: "⛷️" },
+      { label: "ŚWIĘTA", emoji: "🎄" },
+      { label: "PŁATKI ŚNIEGU", emoji: "❄️" },
+      { label: "ZIMNO", emoji: "🥶" },
+      { label: "ŚLIZGAWKA", emoji: "🛝" },
+      { label: "ŚNIEŻKA", emoji: "❄️" },
+      { label: "MIKOŁAJ", emoji: "🎅" },
+      { label: "IGLOO", emoji: "🏕️" },
+      { label: "PINGWIN", emoji: "🐧" }
+    ],
+    "ZWIERZĘTA": [
+      { label: "KOT", emoji: "🐱" },
+      { label: "PIES", emoji: "🐶" },
+      { label: "KROWA", emoji: "🐄" },
+      { label: "KOŃ", emoji: "🐴" },
+      { label: "ZAJĄC", emoji: "🐰" },
+      { label: "LEW", emoji: "🦁" },
+      { label: "SŁOŃ", emoji: "🐘" },
+      { label: "ZEBRA", emoji: "🦓" },
+      { label: "RYBA", emoji: "🐟" },
+      { label: "PTAK", emoji: "🐦" },
+      { label: "NIEDŹWIEDŹ", emoji: "🐻" },
+      { label: "LIS", emoji: "🦊" },
+      { label: "MAŁPA", emoji: "🐵" },
+      { label: "KACZKA", emoji: "🦆" },
+      { label: "OWCA", emoji: "🐑" },
+      { label: "ŻYRAFA", emoji: "🦒" },
+      { label: "KURA", emoji: "🐔" },
+      { label: "ŚWINIA", emoji: "🐷" },
+      { label: "TYGRYS", emoji: "🐯" },
+      { label: "ŻÓŁW", emoji: "🐢" }
+    ],
+    "BAJKI": [
+      { label: "KOPCIUSZEK", emoji: "👠" },
+      { label: "CZERWONY KAPTUREK", emoji: "👧" },
+      { label: "KUBUŚ PUCHATEK", emoji: "🐻" },
+      { label: "ELSA", emoji: "❄️" },
+      { label: "ANNA", emoji: "👧" },
+      { label: "SHREK", emoji: "🧌" },
+      { label: "PINOKIO", emoji: "🤥" },
+      { label: "PIOTRUŚ PAN", emoji: "🧒" },
+      { label: "PIPPI", emoji: "🧒" },
+      { label: "KRÓLEWNA", emoji: "👸" },
+      { label: "SMOK", emoji: "🐉" },
+      { label: "RYCERZ", emoji: "🤺" },
+      { label: "KSIĘŻNICZKA", emoji: "👸" },
+      { label: "OLAF", emoji: "⛄" },
+      { label: "ZAMEK", emoji: "🏰" },
+      { label: "WRÓŻKA", emoji: "🧚" },
+      { label: "POTWÓR", emoji: "👹" },
+      { label: "PIRAT", emoji: "🏴‍☠️" },
+      { label: "DŻINN", emoji: "🧞" },
+      { label: "MAGIK", emoji: "🎩" }
+    ],
+    "SPORTY": [
+      { label: "PIŁKA NOŻNA", emoji: "⚽" },
+      { label: "KOSZYKÓWKA", emoji: "🏀" },
+      { label: "SIATKÓWKA", emoji: "🏐" },
+      { label: "PŁYWANIE", emoji: "🏊" },
+      { label: "BIEGANIE", emoji: "🏃" },
+      { label: "TENIS", emoji: "🎾" },
+      { label: "ROWER", emoji: "🚴" },
+      { label: "SKAKANIE", emoji: "🤸" },
+      { label: "HOKEJ", emoji: "🏒" },
+      { label: "NARCIARSTWO", emoji: "🎿" },
+      { label: "ŁYŻWY", emoji: "⛸" },
+      { label: "GIMNASTYKA", emoji: "🤸" },
+      { label: "TANIEC", emoji: "💃" },
+      { label: "RZUT", emoji: "🎯" },
+      { label: "WYŚCIG", emoji: "🏁" },
+      { label: "BOKS", emoji: "🥊" },
+      { label: "JAZDA KONNA", emoji: "🐎" },
+      { label: "JOGA", emoji: "🧘" },
+      { label: "WSPINACZKA", emoji: "🧗" },
+      { label: "SZACHY", emoji: "♟️" }
+    ],
+    "ZGADNIJ CO TO?": [
+      { label: "SAMOCHÓD", emoji: "🚗" },
+      { label: "DOM", emoji: "🏠" },
+      { label: "DRZEWO", emoji: "🌳" },
+      { label: "PIŁKA", emoji: "⚽" },
+      { label: "KSIĄŻKA", emoji: "📖" },
+      { label: "ZEGAR", emoji: "⏰" },
+      { label: "TELEFON", emoji: "📱" },
+      { label: "BUT", emoji: "👟" },
+      { label: "CZAPKA", emoji: "🧢" },
+      { label: "ŁYŻKA", emoji: "🥄" },
+      { label: "KRZESŁO", emoji: "🪑" },
+      { label: "STÓŁ", emoji: "🍽️" },
+      { label: "PLECAK", emoji: "🎒" },
+      { label: "DŁUGOPIS", emoji: "🖊️" },
+      { label: "OKNO", emoji: "🪟" },
+      { label: "LAMPKA", emoji: "💡" },
+      { label: "MIŚ", emoji: "🧸" },
+      { label: "ŁÓŻKO", emoji: "🛏️" },
+      { label: "ROWER", emoji: "🚲" },
+      { label: "KLUCZ", emoji: "🔑" }
+    ],
+    "MUZYKA": [
+      { label: "PIOSENKA", emoji: "🎵" },
+      { label: "ŚPIEW", emoji: "🎤" },
+      { label: "TANIEC", emoji: "💃" },
+      { label: "BĘBEN", emoji: "🥁" },
+      { label: "GITARA", emoji: "🎸" },
+      { label: "PIANINO", emoji: "🎹" },
+      { label: "SKRZYPCE", emoji: "🎻" },
+      { label: "KLASKANIE", emoji: "👏" },
+      { label: "RYTM", emoji: "🎶" },
+      { label: "RADIO", emoji: "📻" },
+      { label: "MIKROFON", emoji: "🎙️" },
+      { label: "GŁOŚNIK", emoji: "🔊" },
+      { label: "MELODIA", emoji: "🎼" },
+      { label: "KONCERT", emoji: "🎫" },
+      { label: "MUZYK", emoji: "👨‍🎤" },
+      { label: "DJ", emoji: "🎧" },
+      { label: "TAMBURYN", emoji: "🪘" },
+      { label: "TRĄBKA", emoji: "🎺" },
+      { label: "CHÓR", emoji: "👨‍👩‍👧‍👦" },
+      { label: "OPERA", emoji: "🎭" }
+    ],
+    "KOLORY I KSZTAŁTY": [
+      { label: "CZERWONY", emoji: "🟥" },
+      { label: "NIEBIESKI", emoji: "🟦" },
+      { label: "ŻÓŁTY", emoji: "🟨" },
+      { label: "ZIELONY", emoji: "🟩" },
+      { label: "CZARNY", emoji: "⬛" },
+      { label: "BIAŁY", emoji: "⬜" },
+      { label: "KOŁO", emoji: "⚪" },
+      { label: "KWADRAT", emoji: "⬛" },
+      { label: "TRÓJKĄT", emoji: "🔺" },
+      { label: "PROSTOKĄT", emoji: "▭" },
+      { label: "DUŻY", emoji: "⬜" },
+      { label: "MAŁY", emoji: "◻️" },
+      { label: "GRUBY", emoji: "🧱" },
+      { label: "CIENKI", emoji: "🪪" },
+      { label: "OKRĄGŁY", emoji: "⚪" },
+      { label: "PASKI", emoji: "➖" },
+      { label: "KROPKI", emoji: "🔴" },
+      { label: "TĘCZA", emoji: "🌈" },
+      { label: "JASNY", emoji: "🔆" },
+      { label: "CIEMNY", emoji: "🌙" }
+    ],
+    "PODRÓŻE I ŚWIAT": [
+      { label: "SAMOLOT", emoji: "✈️" },
+      { label: "POCIĄG", emoji: "🚆" },
+      { label: "AUTOBUS", emoji: "🚌" },
+      { label: "ROWER", emoji: "🚲" },
+      { label: "SAMOCHÓD", emoji: "🚗" },
+      { label: "GÓRY", emoji: "🏔️" },
+      { label: "MORZE", emoji: "🌊" },
+      { label: "MIASTO", emoji: "🌆" },
+      { label: "WIEŚ", emoji: "🌾" },
+      { label: "POLSKA", emoji: "🇵🇱" },
+      { label: "EUROPA", emoji: "🌍" },
+      { label: "PLAŻA", emoji: "🏖️" },
+      { label: "LAS", emoji: "🌲" },
+      { label: "DROGA", emoji: "🛣️" },
+      { label: "WALIZKA", emoji: "🧳" },
+      { label: "MAPA", emoji: "🗺️" },
+      { label: "STATEK", emoji: "🚢" },
+      { label: "LOTNISKO", emoji: "🛫" },
+      { label: "HOTEL", emoji: "🏨" },
+      { label: "MOST", emoji: "🌉" }
+    ],
+    "EMOCJE I ZACHOWANIE": [
+      { label: "RADOŚĆ", emoji: "😀" },
+      { label: "SMUTEK", emoji: "😢" },
+      { label: "STRACH", emoji: "😱" },
+      { label: "ZŁOŚĆ", emoji: "😡" },
+      { label: "UŚMIECH", emoji: "🙂" },
+      { label: "PŁACZ", emoji: "😭" },
+      { label: "POMOC", emoji: "🤝" },
+      { label: "PRZYJAŹŃ", emoji: "🫂" },
+      { label: "ZGODA", emoji: "👍" },
+      { label: "KŁÓTNIA", emoji: "💢" },
+      { label: "PRZEPRASZAM", emoji: "🙏" },
+      { label: "DZIĘKUJĘ", emoji: "🙌" },
+      { label: "PROSZĘ", emoji: "🤲" },
+      { label: "WSTYD", emoji: "😳" },
+      { label: "ODWAGA", emoji: "🦁" },
+      { label: "ZDZIWIENIE", emoji: "😮" },
+      { label: "NUDA", emoji: "😐" },
+      { label: "DUMA", emoji: "😌" },
+      { label: "ZMĘCZENIE", emoji: "😴" },
+      { label: "CIEKAWOŚĆ", emoji: "🤔" }
+    ],
+    "MOJE CIAŁO I ZDROWIE": [
+      { label: "GŁOWA", emoji: "🧑" },
+      { label: "OKO", emoji: "👁️" },
+      { label: "UCHO", emoji: "👂" },
+      { label: "NOS", emoji: "👃" },
+      { label: "USTA", emoji: "👄" },
+      { label: "RĘKA", emoji: "✋" },
+      { label: "NOGA", emoji: "🦵" },
+      { label: "SERCE", emoji: "❤️" },
+      { label: "BRZUCH", emoji: "🙂" },
+      { label: "ZĘBY", emoji: "😬" },
+      { label: "WODA", emoji: "💧" },
+      { label: "SEN", emoji: "😴" },
+      { label: "RUCH", emoji: "🤸" },
+      { label: "MYDŁO", emoji: "🧼" },
+      { label: "SZCZOTECZKA", emoji: "🪥" },
+      { label: "RAMIĘ", emoji: "💪" },
+      { label: "KOLANO", emoji: "🦵" },
+      { label: "PŁUCA", emoji: "🫁" },
+      { label: "OKULARY", emoji: "👓" },
+      { label: "TERMOMETR", emoji: "🌡️" }
+    ]
+  };
+
+  const ROUND_TIME = 60;
+
+  // Stan gry
+  let currentCategory = null;
+  let currentIndex = 0;
+  let players = [
+    { name: "Gracz 1", timeLeft: ROUND_TIME, score: 0 },
+    { name: "Gracz 2", timeLeft: ROUND_TIME, score: 0 }
+  ];
+  let activePlayer = 0;
+  let timerInterval = null;
+
+  // DOM
+  const startScreen = document.getElementById("start-screen");
+  const challengeScreen = document.getElementById("challenge-screen");
+  const categoryButtons = document.querySelectorAll(".floor-tile.category");
+
+  const currentCategoryLabel = document.getElementById("current-category-label");
+  const smallCategoryLabel = document.getElementById("small-category-label");
+  const progressInfo = document.getElementById("progress-info");
+  const activePlayerLabel = document.getElementById("active-player-label");
+
+  const itemEmoji = document.getElementById("item-emoji");
+  const itemLabel = document.getElementById("item-label");
+  const imageCard = document.getElementById("image-card");
+
+  const btnPass = document.getElementById("btn-pass");
+  const btnOk = document.getElementById("btn-ok");
+  const btnNext = document.getElementById("btn-next");
+  const btnBack = document.getElementById("btn-back");
+  const btnSwitch = document.getElementById("btn-switch");
+
+  const p1ScoreEl = document.getElementById("p1-score");
+  const p2ScoreEl = document.getElementById("p2-score");
+  const p1TimeEl = document.getElementById("p1-time");
+  const p2TimeEl = document.getElementById("p2-time");
+  const player1Card = document.getElementById("player-1-card");
+  const player2Card = document.getElementById("player-2-card");
+
+  /* ========= AUDIO – efekty, bez muzyki w tle ========= */
+  let audioCtx = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", volume = 0.12) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = volume;
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playCategorySound() {
+    if (!audioCtx) return;
+    playTone(660, 0.12, "triangle", 0.15);
+    setTimeout(() => playTone(880, 0.12, "triangle", 0.12), 130);
+  }
+
+  function playCorrectSound() {
+    if (!audioCtx) return;
+    playTone(880, 0.15, "square", 0.18);
+    setTimeout(() => playTone(1320, 0.18, "square", 0.16), 150);
+  }
+
+  function playPassSound() {
+    if (!audioCtx) return;
+    playTone(250, 0.22, "sawtooth", 0.16);
+  }
+
+  /* ========= LOGIKA ========= */
+
+  function showScreen(screen) {
+    if (screen === "start") {
+      startScreen.classList.add("active");
+      challengeScreen.classList.remove("active");
+      stopTimer();
+    } else {
+      startScreen.classList.remove("active");
+      challengeScreen.classList.add("active");
+    }
+  }
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function updateTimerDisplay() {
+    p1TimeEl.textContent = formatTime(players[0].timeLeft);
+    p2TimeEl.textContent = formatTime(players[1].timeLeft);
+    p1TimeEl.classList.toggle("danger", activePlayer === 0 && players[0].timeLeft <= 10);
+    p2TimeEl.classList.toggle("danger", activePlayer === 1 && players[1].timeLeft <= 10);
+  }
+
+  function updateScoreboard() {
+    p1ScoreEl.textContent = players[0].score;
+    p2ScoreEl.textContent = players[1].score;
+    updateTimerDisplay();
+    player1Card.classList.toggle("active", activePlayer === 0);
+    player2Card.classList.toggle("active", activePlayer === 1);
+    activePlayerLabel.textContent = players[activePlayer].name;
+  }
+
+  function startTimer() {
+    stopTimer();
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      const p = players[activePlayer];
+      if (p.timeLeft <= 0) {
+        p.timeLeft = 0;
+        updateTimerDisplay();
+        stopTimer();
+        alert(`Czas ${p.name} się skończył!`);
+        return;
+      }
+      p.timeLeft--;
+      updateTimerDisplay();
+      if (p.timeLeft <= 0) {
+        stopTimer();
+        alert(`Czas ${p.name} się skończył!`);
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function updateProgress() {
+    const total = DATA[currentCategory].length;
+    progressInfo.textContent = `Obrazek ${currentIndex + 1} z ${total}`;
+  }
+
+  function loadCurrentItem() {
+    const list = DATA[currentCategory];
+    if (!list) return;
+    if (currentIndex >= list.length) {
+      alert("To był ostatni obrazek w tej kategorii.\nKoniec rundy.");
+      showScreen("start");
+      return;
+    }
+    const item = list[currentIndex];
+    itemEmoji.textContent = item.emoji || "⭐";
+    itemLabel.textContent = item.label; // podpis ukryty wizualnie
+    currentCategoryLabel.textContent = currentCategory;
+    smallCategoryLabel.textContent = currentCategory;
+    updateProgress();
+  }
+
+  function nextItem() {
+    const list = DATA[currentCategory];
+    if (!list) return;
+    if (currentIndex < list.length - 1) {
+      currentIndex++;
+      loadCurrentItem();
+    } else {
+      alert("To był ostatni obrazek w tej kategorii.\nKoniec rundy.");
+      showScreen("start");
+    }
+  }
+
+  function startRound(category) {
+    currentCategory = category;
+    currentIndex = 0;
+    players = [
+      { name: "Gracz 1", timeLeft: ROUND_TIME, score: 0 },
+      { name: "Gracz 2", timeLeft: ROUND_TIME, score: 0 }
+    ];
+    activePlayer = 0;
+    showScreen("challenge");
+    loadCurrentItem();
+    updateScoreboard();
+    startTimer();
+  }
+
+  function switchPlayer() {
+    stopTimer();
+    const other = 1 - activePlayer;
+    if (players[other].timeLeft <= 0) {
+      alert(`Czas ${players[other].name} już się skończył.`);
+      if (players[activePlayer].timeLeft > 0) startTimer();
+      return;
+    }
+    activePlayer = other;
+    updateScoreboard();
+    startTimer();
+  }
+
+  /* ========= ZDARZENIA ========= */
+
+  // Wybór kategorii
+  categoryButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!audioCtx) initAudio();
+      playCategorySound();
+      const cat = btn.getAttribute("data-category");
+      startRound(cat);
+    });
+  });
+
+  // PAS: -3s, nowy obrazek, ten sam gracz
+  btnPass.addEventListener("click", () => {
+    if (!currentCategory) return;
+    if (!audioCtx) initAudio();
+    playPassSound();
+    const p = players[activePlayer];
+    p.timeLeft = Math.max(0, p.timeLeft - 3);
+    updateTimerDisplay();
+    if (p.timeLeft <= 0) {
+      stopTimer();
+      alert(`Czas ${p.name} się skończył!`);
+    }
+    nextItem();
+  });
+
+  // DOBRZE: +1 pkt, nowy obrazek, zmiana gracza
+  btnOk.addEventListener("click", () => {
+    if (!currentCategory) return;
+    if (!audioCtx) initAudio();
+    playCorrectSound();
+    players[activePlayer].score++;
+    updateScoreboard();
+    nextItem();
+    // automatyczna zmiana gracza
+    stopTimer();
+    const other = 1 - activePlayer;
+    if (players[other].timeLeft > 0) {
+      activePlayer = other;
+      updateScoreboard();
+      startTimer();
+    } else if (players[activePlayer].timeLeft > 0) {
+      startTimer();
+    } else {
+      alert("Czas obu graczy się skończył!");
+      stopTimer();
+    }
+  });
+
+  // Następny obrazek bez zmian punktów/czasu
+  btnNext.addEventListener("click", () => {
+    if (!currentCategory) return;
+    nextItem();
+  });
+
+  // Kliknięcie obrazka = następny
+  imageCard.addEventListener("click", () => {
+    if (!currentCategory) return;
+    nextItem();
+  });
+
+  // Ręczna zmiana gracza
+  btnSwitch.addEventListener("click", () => {
+    if (!currentCategory) return;
+    switchPlayer();
+  });
+
+  // Do menu
+  btnBack.addEventListener("click", () => {
+    showScreen("start");
+  });
+</script>
+</body>
+</html>
